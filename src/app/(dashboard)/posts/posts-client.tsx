@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { Post, PostStatus } from "@/lib/types";
+import type { PaginatedResponse, Post, PostStatus } from "@/lib/types";
 import { PostStatusBadge } from "@/components/status-badge";
+import { Pagination } from "@/components/pagination";
 import { formatDate } from "@/lib/utils";
-import { updatePostStatus, updatePost, deletePost } from "@/lib/actions/posts";
+import { updatePostStatus, updatePost, deletePost, getPostsPaginated } from "@/lib/actions/posts";
 import { Check, X, Trash2, Edit2, Save, Image } from "lucide-react";
 
 const statusFilters: { label: string; value: PostStatus | "all" }[] = [
@@ -15,14 +16,32 @@ const statusFilters: { label: string; value: PostStatus | "all" }[] = [
   { label: "Reddedilen", value: "rejected" },
 ];
 
-export function PostsClient({ initialPosts }: { initialPosts: Post[] }) {
+export function PostsClient({ initialData }: { initialData: PaginatedResponse<Post> }) {
   const [filter, setFilter] = useState<PostStatus | "all">("all");
+  const [page, setPage] = useState(initialData.page);
+  const [data, setData] = useState(initialData);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editCaption, setEditCaption] = useState("");
   const [editHashtags, setEditHashtags] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  const filtered = filter === "all" ? initialPosts : initialPosts.filter((p) => p.status === filter);
+  function fetchPage(newPage: number, newFilter?: PostStatus | "all") {
+    const statusFilter = newFilter ?? filter;
+    startTransition(async () => {
+      const result = await getPostsPaginated(
+        newPage,
+        20,
+        statusFilter === "all" ? undefined : statusFilter,
+      );
+      setData(result);
+      setPage(newPage);
+    });
+  }
+
+  function handleFilterChange(value: PostStatus | "all") {
+    setFilter(value);
+    fetchPage(1, value);
+  }
 
   function startEdit(post: Post) {
     setEditingId(post.id);
@@ -34,16 +53,23 @@ export function PostsClient({ initialPosts }: { initialPosts: Post[] }) {
     startTransition(async () => {
       await updatePost(id, { caption: editCaption, hashtags: editHashtags });
       setEditingId(null);
+      fetchPage(page);
     });
   }
 
   function handleStatusChange(id: string, status: PostStatus) {
-    startTransition(() => updatePostStatus(id, status));
+    startTransition(async () => {
+      await updatePostStatus(id, status);
+      fetchPage(page);
+    });
   }
 
   function handleDelete(id: string) {
     if (!confirm("Bu icerigi silmek istediginize emin misiniz?")) return;
-    startTransition(() => deletePost(id));
+    startTransition(async () => {
+      await deletePost(id);
+      fetchPage(page);
+    });
   }
 
   return (
@@ -51,7 +77,7 @@ export function PostsClient({ initialPosts }: { initialPosts: Post[] }) {
       <div>
         <h1 className="text-2xl font-bold">Icerik Kuyrugu</h1>
         <p className="text-zinc-400 text-sm mt-1">
-          Tum icerikler ({filtered.length})
+          Toplam {data.total} icerik
         </p>
       </div>
 
@@ -59,7 +85,7 @@ export function PostsClient({ initialPosts }: { initialPosts: Post[] }) {
         {statusFilters.map((sf) => (
           <button
             key={sf.value}
-            onClick={() => setFilter(sf.value)}
+            onClick={() => handleFilterChange(sf.value)}
             className={`px-3 py-1.5 text-sm rounded-lg font-medium transition-colors ${
               filter === sf.value
                 ? "bg-blue-600 text-white"
@@ -71,11 +97,11 @@ export function PostsClient({ initialPosts }: { initialPosts: Post[] }) {
         ))}
       </div>
 
-      {filtered.length === 0 ? (
+      {data.data.length === 0 ? (
         <p className="text-zinc-500 text-sm">Icerik bulunamadi.</p>
       ) : (
         <div className="space-y-4">
-          {filtered.map((post) => (
+          {data.data.map((post) => (
             <div
               key={post.id}
               className="bg-zinc-900 border border-zinc-800 rounded-xl p-5"
@@ -193,6 +219,12 @@ export function PostsClient({ initialPosts }: { initialPosts: Post[] }) {
           ))}
         </div>
       )}
+
+      <Pagination
+        page={data.page}
+        totalPages={data.totalPages}
+        onPageChange={(p) => fetchPage(p)}
+      />
     </div>
   );
 }

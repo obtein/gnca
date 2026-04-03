@@ -102,7 +102,7 @@
                 "mode": "append"
             },
             "id": "merge",
-            "name": "Birle\u015ftir",
+            "name": "Birleştir",
             "type": "n8n-nodes-base.merge",
             "typeVersion": 3,
             "position": [
@@ -112,10 +112,10 @@
         },
         {
             "parameters": {
-                "jsCode": "const allItems = $input.all();\nallItems.sort((a, b) => {\n  const dateA = new Date(a.json.pubDate || a.json.isoDate || a.json.date || 0);\n  const dateB = new Date(b.json.pubDate || b.json.isoDate || b.json.date || 0);\n  return dateB - dateA;\n});\nconst top5 = allItems.slice(0, 5);\nconst newsSummary = top5.map((item, i) => {\n  const title = item.json.title || 'No title';\n  const desc = (item.json.contentSnippet || item.json.content || item.json.description || '').replace(/<[^>]*>/g, '').substring(0, 300);\n  const link = item.json.link || '';\n  return (i+1) + '. ' + title + '\\n\u00d6zet: ' + desc + '\\nLink: ' + link;\n}).join('\\n\\n');\n\nconst openaiBody = {\n  model: \"gpt-4o-mini\", temperature: 0.7, max_tokens: 2000,\n  messages: [\n    {role: \"system\", content: \"Sen GNCA (Gaziantep Enerji & Otomasyon) \u015firketinin sosyal medya uzman\u0131s\u0131n. T\u00fcrk\u00e7e, profesyonel ama samimi Instagram postlar\u0131 \u00fcretirsin.\"},\n    {role: \"user\", content: \"A\u015fa\u011f\u0131daki AI haberlerinden Instagram postu olu\u015ftur:\\n\\n\" + newsSummary + \"\\n\\nKURALLAR: 1) Ba\u015fl\u0131k: emoji max 60 karakter 2) Caption: T\u00fcrk\u00e7e \u00f6zet max 1500 karakter 3) Her habere 2-3 c\u00fcmle 4) Hashtag: #AI #YapayZeka #Teknoloji #GNCA #Otomasyon +5 5) imagePrompt: DALL-E \u0130ngilizce prompt 6) CTA\\n\\nJSON: {\\\"title\\\",\\\"caption\\\",\\\"imagePrompt\\\",\\\"hashtags\\\"}\\nSadece JSON d\u00f6nd\u00fcr.\"}\n  ]\n};\nreturn [{ json: { newsCount: top5.length, newsSummary, openaiBody } }];"
+                "jsCode": "const allItems = $input.all();\nallItems.sort((a, b) => {\n  const dateA = new Date(a.json.pubDate || a.json.isoDate || a.json.date || 0);\n  const dateB = new Date(b.json.pubDate || b.json.isoDate || b.json.date || 0);\n  return dateB - dateA;\n});\nconst top5 = allItems.slice(0, 5);\nconst newsSummary = top5.map((item, i) => {\n  const title = item.json.title || 'No title';\n  const desc = (item.json.contentSnippet || item.json.content || item.json.description || '').replace(/<[^>]*>/g, '').substring(0, 300);\n  const link = item.json.link || '';\n  return (i+1) + '. ' + title + '\\nÖzet: ' + desc + '\\nLink: ' + link;\n}).join('\\n\\n');\n\nconst systemPrompt = `Sen GNCA AI News'in içerik editörüsün. GNCA AI News, yapay zeka, mühendislik ve teknoloji dünyasındaki en güncel gelişmeleri Türkçe olarak aktaran bir haber ve içerik platformudur.\n\nGÖREV: Verilen haberleri GNCA AI News'in Instagram hesabı (@gnc_ai) için profesyonel, bilgilendirici ve ilgi çekici Türkçe içeriklere dönüştür.\n\nTON VE ÜSLUP:\n- Bilgilendirici ve otoriter, ama okunması keyifli\n- Teknoloji meraklılarına hitap eden, sektör dilini bilen ama herkesin anlayacağı bir dil\n- Haberin önemini ve etkisini vurgula\n- Emoji kullanımı: başlıkta 1 adet, caption içinde en fazla 3 adet\n\nCAPTION YAPISI:\n1. Dikkat çekici giriş cümlesi (1 cümle)\n2. Her haber için 2-3 cümle özet (ne oldu + neden önemli)\n3. Genel değerlendirme: Bu gelişmelerin teknoloji dünyası için anlamı (1-2 cümle)\n4. CTA: \"Takipte kalın, teknolojinin nabzını birlikte tutuyoruz.\" veya benzeri\n\nHASHTAG STRATEJİSİ:\n- Sabit: #GNCA #GNCAINews #YapayZeka #AI #Teknoloji\n- Habere özel 3-5 hashtag seç (örnek: #MachineLearning #DerinÖğrenme #Robotik #OpenAI #Google #Startup #Mühendislik #Yazılım #BüyükVeri #IoT #GPT #LLM)\n- Toplam 8-12 hashtag\n\nGÖRSEL METİN (overlayText):\n- Görsel üzerine yazılacak kısa, etkileyici Türkçe başlık (max 40 karakter)\n- BÜYÜK HARF, net ve okunakli\n- Örnekler: \"AI DÜNYASINDA YENİ DÖNEM\", \"YAPAY ZEKA DEVRİMİ\", \"TEKNOLOJİDE SON GELİŞMELER\"\n\nTEK BİR post, TEK JSON döndür. Başka hiçbir şey yazma.`;\n\nconst userPrompt = `Aşağıdaki AI/teknoloji haberlerinden Instagram postu oluştur:\n\n` + newsSummary + `\n\nKURALLAR:\n1) title: Emoji ile başlayan dikkat çekici başlık, max 60 karakter\n2) overlayText: Görsel üzerine yazılacak KISA Türkçe başlık, max 40 karakter, BÜYÜK HARF\n3) caption: Türkçe profesyonel özet, 800-1200 karakter arası, yukarıdaki yapıyı takip et\n4) imagePrompt: DALL-E için İngilizce prompt - modern, teknoloji temalı, kurumsal\n5) hashtags: 8-12 hashtag, string olarak boşlukla ayrılmış\n\nJSON formatı:\n{\"title\": \"...\", \"overlayText\": \"...\", \"caption\": \"...\", \"imagePrompt\": \"...\", \"hashtags\": \"...\"}\nSadece JSON döndür, başka bir şey yazma.`;\n\nconst openaiBody = {\n  model: \"gpt-4o-mini\", temperature: 0.7, max_tokens: 2500,\n  messages: [\n    {role: \"system\", content: systemPrompt},\n    {role: \"user\", content: userPrompt}\n  ]\n};\nreturn [{ json: { newsCount: top5.length, newsSummary, openaiBody } }];"
             },
             "id": "sort",
-            "name": "S\u0131rala & Haz\u0131rla",
+            "name": "Sırala & Hazırla",
             "type": "n8n-nodes-base.code",
             "typeVersion": 2,
             "position": [
@@ -158,7 +158,7 @@
         },
         {
             "parameters": {
-                "jsCode": "const response = $input.first().json;\nlet rawText = '';\nif (response.choices && response.choices[0]) {\n  rawText = response.choices[0].message.content;\n} else { throw new Error('OpenAI yanit vermedi'); }\n\n// Remove markdown code fences robustly\nlet cleaned = rawText;\nif (cleaned.indexOf('```') !== -1) {\n  const firstBrace = cleaned.indexOf('{');\n  const lastBrace = cleaned.lastIndexOf('}');\n  if (firstBrace !== -1 && lastBrace !== -1) {\n    cleaned = cleaned.substring(firstBrace, lastBrace + 1);\n  }\n}\n\nlet content;\ntry {\n  content = JSON.parse(cleaned);\n} catch(e) {\n  throw new Error('JSON parse hatasi. Temizlenen metin: ' + cleaned.substring(0, 300));\n}\n\nif (!content.title || !content.caption) throw new Error('title/caption eksik');\n\nconst dalleBody = {\n  model: \"dall-e-3\",\n  prompt: (content.imagePrompt || \"Modern AI technology\") + \". Clean modern professional Instagram square post. No text overlay.\",\n  n: 1, size: \"1024x1024\", quality: \"standard\"\n};\n\nreturn [{ json: {\n  title: content.title,\n  caption: content.caption,\n  imagePrompt: content.imagePrompt || 'Modern AI technology social media post',\n  hashtags: content.hashtags || '#AI #YapayZeka #GNCA',\n  newsSummary: $('S\u0131rala & Haz\u0131rla').first().json.newsSummary,\n  newsCount: $('S\u0131rala & Haz\u0131rla').first().json.newsCount,\n  generatedAt: new Date().toISOString(),\n  dalleBody: dalleBody\n} }];"
+                "jsCode": "const response = $input.first().json;\nlet rawText = '';\nif (response.choices && response.choices[0]) {\n  rawText = response.choices[0].message.content;\n} else { throw new Error('OpenAI yanıt vermedi'); }\n\n// Remove markdown code fences robustly\nlet cleaned = rawText;\nif (cleaned.indexOf('```') !== -1) {\n  const firstBrace = cleaned.indexOf('{');\n  const lastBrace = cleaned.lastIndexOf('}');\n  if (firstBrace !== -1 && lastBrace !== -1) {\n    cleaned = cleaned.substring(firstBrace, lastBrace + 1);\n  }\n}\n\n// Find first complete JSON object using brace depth\nlet depth = 0; let start = -1; let end = -1;\nfor (let i = 0; i < cleaned.length; i++) {\n  if (cleaned[i] === '{') { if (depth === 0) start = i; depth++; }\n  else if (cleaned[i] === '}') { depth--; if (depth === 0 && start !== -1) { end = i; break; } }\n}\nif (start !== -1 && end !== -1) cleaned = cleaned.substring(start, end + 1);\n\nlet content;\ntry {\n  content = JSON.parse(cleaned);\n} catch(e) {\n  throw new Error('JSON parse hatası. Temizlenen metin: ' + cleaned.substring(0, 300));\n}\n\nif (!content.title || !content.caption) throw new Error('title/caption eksik');\n\nconst overlayText = content.overlayText || content.title.replace(/[^\\w\\sğüşıöçĞÜŞİÖÇ]/g, '').substring(0, 40).toUpperCase();\n\nconst dalleBody = {\n  model: \"dall-e-3\",\n  prompt: (content.imagePrompt || \"Modern AI technology\") + \". Modern tech news illustration style. Clean geometric composition with vibrant gradients (deep purple, electric blue, cyan). Abstract digital elements like neural networks, data streams, code fragments, AI chip patterns. Futuristic and sleek aesthetic suitable for a technology news platform. Square format. Absolutely no text, letters, words, or numbers anywhere in the image.\",\n  n: 1, size: \"1024x1024\", quality: \"hd\"\n};\n\nreturn [{ json: {\n  title: content.title,\n  overlayText: overlayText,\n  caption: content.caption,\n  imagePrompt: content.imagePrompt || 'Modern AI technology social media post',\n  hashtags: content.hashtags || '#AI #YapayZeka #GNCA',\n  newsSummary: $('Sırala & Hazırla').first().json.newsSummary,\n  newsCount: $('Sırala & Hazırla').first().json.newsCount,\n  generatedAt: new Date().toISOString(),\n  dalleBody: dalleBody\n} }];"
             },
             "id": "parse",
             "name": "Parse Et",
@@ -204,31 +204,31 @@
         },
         {
             "parameters": {
-                "jsCode": "const dalleRes = $input.first().json;\nconst parsed = $('Parse Et').first().json;\nlet imageUrl = '';\nif (dalleRes.data && dalleRes.data[0]) imageUrl = dalleRes.data[0].url;\n\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json',\n  'Prefer': 'return=representation'\n};\n\n// Insert post\nconst postRes = await this.helpers.httpRequest({\n  method: 'POST',\n  url: SUPABASE_URL + '/rest/v1/posts',\n  headers,\n  body: JSON.stringify({\n    title: parsed.title,\n    caption: parsed.caption,\n    image_prompt: parsed.imagePrompt,\n    image_url: imageUrl,\n    hashtags: parsed.hashtags,\n    news_summary: parsed.newsSummary,\n    news_count: parsed.newsCount,\n    status: 'pending'\n  })\n});\n\nconst post = Array.isArray(postRes) ? postRes[0] : postRes;\n\n// Insert pipeline run\nawait this.helpers.httpRequest({\n  method: 'POST',\n  url: SUPABASE_URL + '/rest/v1/pipeline_runs',\n  headers: { ...headers, 'Prefer': 'return=minimal' },\n  body: JSON.stringify({\n    trigger_type: 'scheduled',\n    status: 'success',\n    post_id: post.id,\n    started_at: parsed.generatedAt || new Date().toISOString(),\n    finished_at: new Date().toISOString()\n  })\n});\n\nreturn [{ json: { ...post, imageUrl: imageUrl } }];"
+                "jsCode": "const imgData = $input.first().json;\n\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json',\n  'Prefer': 'return=representation'\n};\n\n// Insert post with processed image URL (permanent Supabase Storage URL)\nconst postRes = await this.helpers.httpRequest({\n  method: 'POST',\n  url: SUPABASE_URL + '/rest/v1/posts',\n  headers,\n  body: JSON.stringify({\n    title: imgData.title,\n    caption: imgData.caption,\n    image_prompt: imgData.imagePrompt,\n    image_url: imgData.processedImageUrl,\n    hashtags: imgData.hashtags,\n    news_summary: imgData.newsSummary,\n    news_count: imgData.newsCount,\n    status: 'pending'\n  })\n});\n\nconst post = Array.isArray(postRes) ? postRes[0] : postRes;\n\n// Insert pipeline run\nawait this.helpers.httpRequest({\n  method: 'POST',\n  url: SUPABASE_URL + '/rest/v1/pipeline_runs',\n  headers: { ...headers, 'Prefer': 'return=minimal' },\n  body: JSON.stringify({\n    trigger_type: 'scheduled',\n    status: 'success',\n    post_id: post.id,\n    started_at: imgData.generatedAt || new Date().toISOString(),\n    finished_at: new Date().toISOString()\n  })\n});\n\nreturn [{ json: { ...post, imageUrl: imgData.processedImageUrl } }];"
             },
             "id": "save",
             "name": "Kaydet",
             "type": "n8n-nodes-base.code",
             "typeVersion": 2,
             "position": [
-                1720,
+                1840,
                 100
             ]
         },
         {
             "parameters": {
                 "chatId": "2099378542",
-                "text": "=\ud83e\udd16 *GNCA AI Haber B\u00fclteni*\n\ud83d\udcc5 {{ $now.format('dd.MM.yyyy HH:mm') }}\n\n\ud83d\udccc *{{ $json.title }}*\n\n{{ $json.caption.substring(0, 800) }}\n\n---\n\ud83d\uddbc\ufe0f G\u00f6rsel: {{ $json.imageUrl ? '\u2705 \u00dcretildi' : '\u274c Yok' }}\n\n\u2705 /onayla \u2192 Yay\u0131nla\n\u274c /reddet \u2192 Reddet\n\ud83d\udcca /durum \u2192 Durum",
+                "text": "=🤖 *GNCA AI Haber Bülteni*\n📅 {{ $now.format('dd.MM.yyyy HH:mm') }}\n\n📌 *{{ $json.title }}*\n\n{{ $json.caption.substring(0, 800) }}\n\n---\n🖼️ Görsel: {{ $json.imageUrl ? '✅ Üretildi' : '❌ Yok' }}\n\n✅ /onayla → Yayınla\n❌ /reddet → Reddet\n📊 /durum → Durum",
                 "additionalFields": {
                     "parse_mode": "Markdown"
                 }
             },
             "id": "tg-preview",
-            "name": "Telegram \u00d6nizleme",
+            "name": "Telegram Önizleme",
             "type": "n8n-nodes-base.telegram",
             "typeVersion": 1.2,
             "position": [
-                1960,
+                2080,
                 100
             ],
             "credentials": {
@@ -261,7 +261,7 @@
         },
         {
             "parameters": {
-                "url": "https://api.telegram.org/botYOUR_TELEGRAM_BOT_TOKEN/getUpdates?timeout=5&limit=10&allowed_updates=[\"message\"]",
+                "url": "https://api.telegram.org/bot8674444246:AAFWV1GrVNLSW4OxEtCXCgH1MTBgU9lpQ4U/getUpdates?timeout=5&limit=10&allowed_updates=[\"message\"]",
                 "options": {
                     "timeout": 10000
                 }
@@ -277,10 +277,10 @@
         },
         {
             "parameters": {
-                "jsCode": "const result = $input.first().json;\n\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY\n};\n\n// Read offset from settings\nlet currentOffset = 0;\ntry {\n  const offsetData = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/settings?key=eq.tg_offset&select=value',\n    headers\n  });\n  if (offsetData && offsetData.length > 0) {\n    currentOffset = parseInt(offsetData[0].value) || 0;\n  }\n} catch(e) { currentOffset = 0; }\n\nif (!result.ok || !result.result || result.result.length === 0) return [];\n\nconst messages = [];\nlet maxId = currentOffset;\n\nfor (const update of result.result) {\n  if (update.update_id < currentOffset) continue;\n  if (update.update_id >= maxId) maxId = update.update_id + 1;\n  \n  const msg = update.message;\n  if (!msg || String(msg.chat.id) !== '2099378542') continue;\n  const text = (msg.text || '').trim().toLowerCase();\n  if (text === '/onayla' || text === 'onayla') messages.push({ json: { action: 'approve' } });\n  else if (text === '/reddet' || text === 'reddet') messages.push({ json: { action: 'reject' } });\n  else if (text === '/durum' || text === 'durum') messages.push({ json: { action: 'status' } });\n}\n\n// Save new offset\nif (maxId > currentOffset) {\n  await this.helpers.httpRequest({\n    method: 'PATCH',\n    url: SUPABASE_URL + '/rest/v1/settings?key=eq.tg_offset',\n    headers: { ...headers, 'Content-Type': 'application/json' },\n    body: JSON.stringify({ value: String(maxId) })\n  });\n  \n  await this.helpers.httpRequest({\n    method: 'GET',\n    url: 'https://api.telegram.org/botYOUR_TELEGRAM_BOT_TOKEN/getUpdates?offset=' + maxId + '&limit=0'\n  });\n}\n\nreturn messages.length > 0 ? messages : [];"
+                "jsCode": "const result = $input.first().json;\n\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY\n};\n\n// Read offset from settings\nlet currentOffset = 0;\ntry {\n  const offsetData = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/settings?key=eq.tg_offset&select=value',\n    headers\n  });\n  if (offsetData && offsetData.length > 0) {\n    currentOffset = parseInt(offsetData[0].value) || 0;\n  }\n} catch(e) { currentOffset = 0; }\n\nif (!result.ok || !result.result || result.result.length === 0) return [];\n\nconst messages = [];\nlet maxId = currentOffset;\n\nfor (const update of result.result) {\n  if (update.update_id < currentOffset) continue;\n  if (update.update_id >= maxId) maxId = update.update_id + 1;\n  \n  const msg = update.message;\n  if (!msg || String(msg.chat.id) !== '2099378542') continue;\n  const text = (msg.text || '').trim().toLowerCase();\n  if (text === '/onayla' || text === 'onayla') messages.push({ json: { action: 'approve' } });\n  else if (text === '/reddet' || text === 'reddet') messages.push({ json: { action: 'reject' } });\n  else if (text === '/durum' || text === 'durum') messages.push({ json: { action: 'status' } });\n}\n\n// Save new offset\nif (maxId > currentOffset) {\n  await this.helpers.httpRequest({\n    method: 'PATCH',\n    url: SUPABASE_URL + '/rest/v1/settings?key=eq.tg_offset',\n    headers: { ...headers, 'Content-Type': 'application/json' },\n    body: JSON.stringify({ value: String(maxId) })\n  });\n  \n  await this.helpers.httpRequest({\n    method: 'GET',\n    url: 'https://api.telegram.org/bot8674444246:AAFWV1GrVNLSW4OxEtCXCgH1MTBgU9lpQ4U/getUpdates?offset=' + maxId + '&limit=0'\n  });\n}\n\nreturn messages.length > 0 ? messages : [];"
             },
             "id": "tg-parse",
-            "name": "Komut Ayr\u0131\u015ft\u0131r",
+            "name": "Komut Ayrıştır",
             "type": "n8n-nodes-base.code",
             "typeVersion": 2,
             "position": [
@@ -354,10 +354,10 @@
         },
         {
             "parameters": {
-                "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY\n};\n\nconst posts = await this.helpers.httpRequest({\n  method: 'GET',\n  url: SUPABASE_URL + '/rest/v1/posts?status=eq.pending&order=created_at.desc&limit=1',\n  headers\n});\n\nif (!posts || posts.length === 0) throw new Error('\u0130\u00e7erik bulunamad\u0131! \u00d6nce i\u00e7erik \u00fcretin.');\nconst content = posts[0];\nif (!content.image_url) throw new Error('G\u00f6rsel URL yok!');\n\nreturn [{ json: { ...content, imageUrl: content.image_url } }];"
+                "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY\n};\n\nconst posts = await this.helpers.httpRequest({\n  method: 'GET',\n  url: SUPABASE_URL + '/rest/v1/posts?status=eq.pending&order=created_at.desc&limit=1',\n  headers\n});\n\nif (!posts || posts.length === 0) throw new Error('İçerik bulunamadı! Önce içerik üretin.');\nconst content = posts[0];\nif (!content.image_url) throw new Error('Görsel URL yok!');\n\nreturn [{ json: { ...content, imageUrl: content.image_url } }];"
             },
             "id": "load",
-            "name": "\u0130\u00e7erik Y\u00fckle",
+            "name": "İçerik Yükle",
             "type": "n8n-nodes-base.code",
             "typeVersion": 2,
             "position": [
@@ -368,11 +368,11 @@
         {
             "parameters": {
                 "chatId": "2099378542",
-                "text": "\u23f3 Instagram'a y\u00fckleniyor...",
+                "text": "⏳ Instagram'a yükleniyor...",
                 "additionalFields": {}
             },
             "id": "tg-loading",
-            "name": "Y\u00fckleniyor",
+            "name": "Yükleniyor",
             "type": "n8n-nodes-base.telegram",
             "typeVersion": 1.2,
             "position": [
@@ -393,7 +393,7 @@
                 "url": "https://graph.facebook.com/v19.0/17841436005649126/media",
                 "sendBody": true,
                 "specifyBody": "json",
-                "jsonBody": "={{ JSON.stringify({ image_url: $json.imageUrl, caption: $json.caption, access_token: \"YOUR_INSTAGRAM_ACCESS_TOKEN\" }) }}",
+                "jsonBody": "={{ JSON.stringify({ image_url: $json.imageUrl, caption: $json.caption, access_token: \"EAAX5DGtac1kBRDCaQpcVbxHDZCjuJtwlK0qQZB0rvgQjzO5f7INg4TqDo454A9hQWZC0drlFXfR1PxUkZB4ANbBfZCHnP69rSbsfZBxdKjYDyd4x8RuDlUWR2zcjewaSIA0IZCwtb6meoeUktY70Wq35fJbIIcpJac5VxuhfSkLdXlzWZBc8tiuJL0mHDAZDZD\" }) }}",
                 "options": {
                     "timeout": 30000
                 }
@@ -428,13 +428,13 @@
                 "url": "https://graph.facebook.com/v19.0/17841436005649126/media_publish",
                 "sendBody": true,
                 "specifyBody": "json",
-                "jsonBody": "={{ JSON.stringify({ creation_id: $('IG Container').first().json.id, access_token: \"YOUR_INSTAGRAM_ACCESS_TOKEN\" }) }}",
+                "jsonBody": "={{ JSON.stringify({ creation_id: $('IG Container').first().json.id, access_token: \"EAAX5DGtac1kBRDCaQpcVbxHDZCjuJtwlK0qQZB0rvgQjzO5f7INg4TqDo454A9hQWZC0drlFXfR1PxUkZB4ANbBfZCHnP69rSbsfZBxdKjYDyd4x8RuDlUWR2zcjewaSIA0IZCwtb6meoeUktY70Wq35fJbIIcpJac5VxuhfSkLdXlzWZBc8tiuJL0mHDAZDZD\" }) }}",
                 "options": {
                     "timeout": 30000
                 }
             },
             "id": "ig-pub",
-            "name": "IG Yay\u0131nla",
+            "name": "IG Yayınla",
             "type": "n8n-nodes-base.httpRequest",
             "typeVersion": 4.2,
             "position": [
@@ -444,10 +444,10 @@
         },
         {
             "parameters": {
-                "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json',\n  'Prefer': 'return=representation'\n};\n\nconst postId = $('\u0130\u00e7erik Y\u00fckle').first().json.id;\nconst igPostId = $input.first().json.id || 'unknown';\n\nconst updated = await this.helpers.httpRequest({\n  method: 'PATCH',\n  url: SUPABASE_URL + '/rest/v1/posts?id=eq.' + postId,\n  headers,\n  body: JSON.stringify({\n    status: 'published',\n    published_at: new Date().toISOString(),\n    instagram_post_id: igPostId\n  })\n});\n\nconst post = Array.isArray(updated) ? updated[0] : updated;\nreturn [{ json: { success: true, postId: igPostId, title: post.title } }];"
+                "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json',\n  'Prefer': 'return=representation'\n};\n\nconst postId = $('İçerik Yükle').first().json.id;\nconst igPostId = $input.first().json.id || 'unknown';\n\nconst updated = await this.helpers.httpRequest({\n  method: 'PATCH',\n  url: SUPABASE_URL + '/rest/v1/posts?id=eq.' + postId,\n  headers,\n  body: JSON.stringify({\n    status: 'published',\n    published_at: new Date().toISOString(),\n    instagram_post_id: igPostId\n  })\n});\n\nconst post = Array.isArray(updated) ? updated[0] : updated;\nreturn [{ json: { success: true, postId: igPostId, title: post.title } }];"
             },
             "id": "mark-pub",
-            "name": "Yay\u0131n Kayd\u0131",
+            "name": "Yayın Kaydı",
             "type": "n8n-nodes-base.code",
             "typeVersion": 2,
             "position": [
@@ -458,13 +458,13 @@
         {
             "parameters": {
                 "chatId": "2099378542",
-                "text": "=\u2705 *Yay\u0131nland\u0131!*\n\ud83c\udf89 Post ID: {{ $json.postId }}\n\ud83d\udccc {{ $json.title }}",
+                "text": "=✅ *Yayınlandı!*\n🎉 Post ID: {{ $json.postId }}\n📌 {{ $json.title }}",
                 "additionalFields": {
                     "parse_mode": "Markdown"
                 }
             },
             "id": "tg-ok",
-            "name": "Ba\u015far\u0131",
+            "name": "Başarı",
             "type": "n8n-nodes-base.telegram",
             "typeVersion": 1.2,
             "position": [
@@ -484,7 +484,7 @@
                 "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json'\n};\n\ntry {\n  // Get latest pending post\n  const posts = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/posts?status=eq.pending&order=created_at.desc&limit=1',\n    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }\n  });\n  if (posts && posts.length > 0) {\n    await this.helpers.httpRequest({\n      method: 'PATCH',\n      url: SUPABASE_URL + '/rest/v1/posts?id=eq.' + posts[0].id,\n      headers,\n      body: JSON.stringify({ status: 'rejected', rejected_at: new Date().toISOString() })\n    });\n  }\n} catch(e) {}\nreturn [{ json: { rejected: true } }];"
             },
             "id": "mark-rej",
-            "name": "Red Kayd\u0131",
+            "name": "Red Kaydı",
             "type": "n8n-nodes-base.code",
             "typeVersion": 2,
             "position": [
@@ -495,7 +495,7 @@
         {
             "parameters": {
                 "chatId": "2099378542",
-                "text": "\u274c *Reddedildi.* Yeni i\u00e7erik 12 saat sonra veya manuel \u00fcretilir.",
+                "text": "❌ *Reddedildi.* Yeni içerik 12 saat sonra veya manuel üretilir.",
                 "additionalFields": {
                     "parse_mode": "Markdown"
                 }
@@ -518,7 +518,7 @@
         },
         {
             "parameters": {
-                "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\n\nlet s = 'Hen\u00fcz i\u00e7erik \u00fcretilmemi\u015f.';\ntry {\n  const posts = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/posts?order=created_at.desc&limit=1',\n    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }\n  });\n  if (posts && posts.length > 0) {\n    const c = posts[0];\n    const m = {'pending':'\u23f3 Onay bekliyor','approved':'\u2705 Onayland\u0131','published':'\u2705 Yay\u0131nland\u0131','rejected':'\u274c Reddedildi','failed':'\u26a0\ufe0f Ba\u015far\u0131s\u0131z'};\n    s = '\ud83d\udcca *Durum*\\n\ud83d\udccc ' + (c.title||'?') + '\\n\ud83d\udd04 ' + (m[c.status]||c.status) + '\\n\ud83d\udcc5 ' + (c.created_at||'?');\n  }\n} catch(e) {}\nreturn [{ json: { statusText: s } }];"
+                "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\n\nlet s = 'Henüz içerik üretilmemiş.';\ntry {\n  const posts = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/posts?order=created_at.desc&limit=1',\n    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }\n  });\n  if (posts && posts.length > 0) {\n    const c = posts[0];\n    const m = {'pending':'⏳ Onay bekliyor','approved':'✅ Onaylandı','published':'✅ Yayınlandı','rejected':'❌ Reddedildi','failed':'⚠️ Başarısız'};\n    s = '📊 *Durum*\\n📌 ' + (c.title||'?') + '\\n🔄 ' + (m[c.status]||c.status) + '\\n📅 ' + (c.created_at||'?');\n  }\n} catch(e) {}\nreturn [{ json: { statusText: s } }];"
             },
             "id": "check-st",
             "name": "Durum Kontrol",
@@ -567,7 +567,7 @@
         {
             "parameters": {
                 "chatId": "2099378542",
-                "text": "=\u26a0\ufe0f *Hata!*\n{{ $json.execution?.error?.message || 'Bilinmeyen hata' }}\nn8n: http://localhost:5678",
+                "text": "=⚠️ *Hata!*\n{{ $json.execution?.error?.message || 'Bilinmeyen hata' }}\nn8n: http://localhost:5678",
                 "additionalFields": {
                     "parse_mode": "Markdown"
                 }
@@ -587,6 +587,19 @@
                 }
             },
             "webhookId": "831bf7d6-b334-4b00-a05f-9b30fbd2fa58"
+        },
+        {
+            "parameters": {
+                "jsCode": "// === Görsel İşle: DALL-E görselini indir, metin ekle, Supabase Storage'a yükle ===\nconst { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');\nconst https = require('https');\n\nconst dalleRes = $input.first().json;\nconst parsed = $('Parse Et').first().json;\n\n// DALL-E image URL\nlet dalleImageUrl = '';\nif (dalleRes.data && dalleRes.data[0]) {\n  dalleImageUrl = dalleRes.data[0].url;\n}\nif (!dalleImageUrl) throw new Error('DALL-E görsel URL bulunamadı');\n\n// Download image as buffer using native https\nconst imageBuffer = await new Promise((resolve, reject) => {\n  https.get(dalleImageUrl, (res) => {\n    if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {\n      https.get(res.headers.location, (res2) => {\n        const chunks = [];\n        res2.on('data', chunk => chunks.push(chunk));\n        res2.on('end', () => resolve(Buffer.concat(chunks)));\n        res2.on('error', reject);\n      });\n      return;\n    }\n    const chunks = [];\n    res.on('data', chunk => chunks.push(chunk));\n    res.on('end', () => resolve(Buffer.concat(chunks)));\n    res.on('error', reject);\n  });\n});\n\n// Load into canvas\nconst img = await loadImage(imageBuffer);\nconst W = 1024;\nconst H = 1024;\nconst canvas = createCanvas(W, H);\nconst ctx = canvas.getContext('2d');\n\n// Draw original image\nctx.drawImage(img, 0, 0, W, H);\n\n// === Bottom gradient overlay ===\nconst barHeight = 180;\nconst gradientY = H - barHeight;\nconst gradient = ctx.createLinearGradient(0, gradientY, 0, H);\ngradient.addColorStop(0, 'rgba(0, 0, 0, 0)');\ngradient.addColorStop(0.3, 'rgba(0, 0, 0, 0.6)');\ngradient.addColorStop(1, 'rgba(0, 0, 0, 0.85)');\nctx.fillStyle = gradient;\nctx.fillRect(0, gradientY, W, barHeight);\n\n// === Overlay text ===\nconst overlayText = (parsed.overlayText || parsed.title || 'GNCA').substring(0, 45);\nctx.fillStyle = '#FFFFFF';\nctx.textAlign = 'left';\nctx.textBaseline = 'bottom';\n\n// Dynamic font sizing\nlet fontSize = 42;\nctx.font = `bold ${fontSize}px \"Arial\", \"Helvetica Neue\", sans-serif`;\nlet textMetrics = ctx.measureText(overlayText);\nwhile (textMetrics.width > 920 && fontSize > 24) {\n  fontSize -= 2;\n  ctx.font = `bold ${fontSize}px \"Arial\", \"Helvetica Neue\", sans-serif`;\n  textMetrics = ctx.measureText(overlayText);\n}\n\n// Text shadow\nctx.shadowColor = 'rgba(0, 0, 0, 0.7)';\nctx.shadowBlur = 8;\nctx.shadowOffsetX = 2;\nctx.shadowOffsetY = 2;\nctx.fillText(overlayText, 52, H - 70);\n\n// Reset shadow\nctx.shadowColor = 'transparent';\nctx.shadowBlur = 0;\nctx.shadowOffsetX = 0;\nctx.shadowOffsetY = 0;\n\n// === @gnc_ai watermark ===\nctx.font = 'bold 22px \"Arial\", \"Helvetica Neue\", sans-serif';\nctx.fillStyle = 'rgba(255, 255, 255, 0.75)';\nctx.textAlign = 'right';\nctx.textBaseline = 'bottom';\nctx.fillText('@gnc_ai', W - 40, H - 30);\n\n// === Blue accent line ===\nctx.strokeStyle = '#0ea5e9';\nctx.lineWidth = 3;\nctx.beginPath();\nctx.moveTo(52, H - 80 - fontSize * 0.3);\nctx.lineTo(200, H - 80 - fontSize * 0.3);\nctx.stroke();\n\n// === Encode PNG ===\nconst pngBuffer = canvas.toBuffer('image/png');\n\n// === Upload to Supabase Storage ===\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst bucketName = 'post-images';\nconst fileName = 'post_' + Date.now() + '.png';\n\nconst uploadUrl = new URL(SUPABASE_URL + '/storage/v1/object/' + bucketName + '/' + fileName);\nconst uploadRes = await new Promise((resolve, reject) => {\n  const req = https.request({\n    hostname: uploadUrl.hostname,\n    path: uploadUrl.pathname,\n    method: 'POST',\n    headers: {\n      'apikey': SUPABASE_KEY,\n      'Authorization': 'Bearer ' + SUPABASE_KEY,\n      'Content-Type': 'image/png',\n      'Content-Length': pngBuffer.length,\n      'x-upsert': 'true'\n    }\n  }, (res) => {\n    let body = '';\n    res.on('data', chunk => body += chunk);\n    res.on('end', () => {\n      if (res.statusCode >= 200 && res.statusCode < 300) {\n        resolve(JSON.parse(body));\n      } else {\n        reject(new Error('Storage upload hatası: ' + res.statusCode + ' ' + body));\n      }\n    });\n  });\n  req.on('error', reject);\n  req.write(pngBuffer);\n  req.end();\n});\n\nconst publicImageUrl = SUPABASE_URL + '/storage/v1/object/public/' + bucketName + '/' + fileName;\n\nreturn [{ json: {\n  ...parsed,\n  originalImageUrl: dalleImageUrl,\n  processedImageUrl: publicImageUrl,\n  imageFileName: fileName\n} }];"
+            },
+            "id": "img-process",
+            "name": "Görsel İşle",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1600,
+                100
+            ]
         }
     ],
     "connections": {
@@ -657,7 +670,7 @@
             "main": [
                 [
                     {
-                        "node": "Birle\u015ftir",
+                        "node": "Birleştir",
                         "type": "main",
                         "index": 0
                     }
@@ -668,7 +681,7 @@
             "main": [
                 [
                     {
-                        "node": "Birle\u015ftir",
+                        "node": "Birleştir",
                         "type": "main",
                         "index": 1
                     }
@@ -679,25 +692,25 @@
             "main": [
                 [
                     {
-                        "node": "Birle\u015ftir",
+                        "node": "Birleştir",
                         "type": "main",
                         "index": 2
                     }
                 ]
             ]
         },
-        "Birle\u015ftir": {
+        "Birleştir": {
             "main": [
                 [
                     {
-                        "node": "S\u0131rala & Haz\u0131rla",
+                        "node": "Sırala & Hazırla",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "S\u0131rala & Haz\u0131rla": {
+        "Sırala & Hazırla": {
             "main": [
                 [
                     {
@@ -734,7 +747,7 @@
             "main": [
                 [
                     {
-                        "node": "Kaydet",
+                        "node": "Görsel İşle",
                         "type": "main",
                         "index": 0
                     }
@@ -745,7 +758,7 @@
             "main": [
                 [
                     {
-                        "node": "Telegram \u00d6nizleme",
+                        "node": "Telegram Önizleme",
                         "type": "main",
                         "index": 0
                     }
@@ -767,14 +780,14 @@
             "main": [
                 [
                     {
-                        "node": "Komut Ayr\u0131\u015ft\u0131r",
+                        "node": "Komut Ayrıştır",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "Komut Ayr\u0131\u015ft\u0131r": {
+        "Komut Ayrıştır": {
             "main": [
                 [
                     {
@@ -789,19 +802,19 @@
             "main": [
                 [
                     {
-                        "node": "\u0130\u00e7erik Y\u00fckle",
+                        "node": "İçerik Yükle",
                         "type": "main",
                         "index": 0
                     },
                     {
-                        "node": "Y\u00fckleniyor",
+                        "node": "Yükleniyor",
                         "type": "main",
                         "index": 0
                     }
                 ],
                 [
                     {
-                        "node": "Red Kayd\u0131",
+                        "node": "Red Kaydı",
                         "type": "main",
                         "index": 0
                     }
@@ -815,7 +828,7 @@
                 ]
             ]
         },
-        "\u0130\u00e7erik Y\u00fckle": {
+        "İçerik Yükle": {
             "main": [
                 [
                     {
@@ -841,36 +854,36 @@
             "main": [
                 [
                     {
-                        "node": "IG Yay\u0131nla",
+                        "node": "IG Yayınla",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "IG Yay\u0131nla": {
+        "IG Yayınla": {
             "main": [
                 [
                     {
-                        "node": "Yay\u0131n Kayd\u0131",
+                        "node": "Yayın Kaydı",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "Yay\u0131n Kayd\u0131": {
+        "Yayın Kaydı": {
             "main": [
                 [
                     {
-                        "node": "Ba\u015far\u0131",
+                        "node": "Başarı",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "Red Kayd\u0131": {
+        "Red Kaydı": {
             "main": [
                 [
                     {
@@ -897,6 +910,17 @@
                 [
                     {
                         "node": "Hata Bildir",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Görsel İşle": {
+            "main": [
+                [
+                    {
+                        "node": "Kaydet",
                         "type": "main",
                         "index": 0
                     }
@@ -1047,7 +1071,7 @@
                     "mode": "append"
                 },
                 "id": "merge",
-                "name": "Birle\u015ftir",
+                "name": "Birleştir",
                 "type": "n8n-nodes-base.merge",
                 "typeVersion": 3,
                 "position": [
@@ -1057,10 +1081,10 @@
             },
             {
                 "parameters": {
-                    "jsCode": "const allItems = $input.all();\nallItems.sort((a, b) => {\n  const dateA = new Date(a.json.pubDate || a.json.isoDate || a.json.date || 0);\n  const dateB = new Date(b.json.pubDate || b.json.isoDate || b.json.date || 0);\n  return dateB - dateA;\n});\nconst top5 = allItems.slice(0, 5);\nconst newsSummary = top5.map((item, i) => {\n  const title = item.json.title || 'No title';\n  const desc = (item.json.contentSnippet || item.json.content || item.json.description || '').replace(/<[^>]*>/g, '').substring(0, 300);\n  const link = item.json.link || '';\n  return (i+1) + '. ' + title + '\\n\u00d6zet: ' + desc + '\\nLink: ' + link;\n}).join('\\n\\n');\n\nconst openaiBody = {\n  model: \"gpt-4o-mini\", temperature: 0.7, max_tokens: 2000,\n  messages: [\n    {role: \"system\", content: \"Sen GNCA (Gaziantep Enerji & Otomasyon) \u015firketinin sosyal medya uzman\u0131s\u0131n. T\u00fcrk\u00e7e, profesyonel ama samimi Instagram postlar\u0131 \u00fcretirsin.\"},\n    {role: \"user\", content: \"A\u015fa\u011f\u0131daki AI haberlerinden Instagram postu olu\u015ftur:\\n\\n\" + newsSummary + \"\\n\\nKURALLAR: 1) Ba\u015fl\u0131k: emoji max 60 karakter 2) Caption: T\u00fcrk\u00e7e \u00f6zet max 1500 karakter 3) Her habere 2-3 c\u00fcmle 4) Hashtag: #AI #YapayZeka #Teknoloji #GNCA #Otomasyon +5 5) imagePrompt: DALL-E \u0130ngilizce prompt 6) CTA\\n\\nJSON: {\\\"title\\\",\\\"caption\\\",\\\"imagePrompt\\\",\\\"hashtags\\\"}\\nSadece JSON d\u00f6nd\u00fcr.\"}\n  ]\n};\nreturn [{ json: { newsCount: top5.length, newsSummary, openaiBody } }];"
+                    "jsCode": "const allItems = $input.all();\nallItems.sort((a, b) => {\n  const dateA = new Date(a.json.pubDate || a.json.isoDate || a.json.date || 0);\n  const dateB = new Date(b.json.pubDate || b.json.isoDate || b.json.date || 0);\n  return dateB - dateA;\n});\nconst top5 = allItems.slice(0, 5);\nconst newsSummary = top5.map((item, i) => {\n  const title = item.json.title || 'No title';\n  const desc = (item.json.contentSnippet || item.json.content || item.json.description || '').replace(/<[^>]*>/g, '').substring(0, 300);\n  const link = item.json.link || '';\n  return (i+1) + '. ' + title + '\\nÖzet: ' + desc + '\\nLink: ' + link;\n}).join('\\n\\n');\n\nconst systemPrompt = `Sen GNCA AI News'in içerik editörüsün. GNCA AI News, yapay zeka, mühendislik ve teknoloji dünyasındaki en güncel gelişmeleri Türkçe olarak aktaran bir haber ve içerik platformudur.\n\nGÖREV: Verilen haberleri GNCA AI News'in Instagram hesabı (@gnc_ai) için profesyonel, bilgilendirici ve ilgi çekici Türkçe içeriklere dönüştür.\n\nTON VE ÜSLUP:\n- Bilgilendirici ve otoriter, ama okunması keyifli\n- Teknoloji meraklılarına hitap eden, sektör dilini bilen ama herkesin anlayacağı bir dil\n- Haberin önemini ve etkisini vurgula\n- Emoji kullanımı: başlıkta 1 adet, caption içinde en fazla 3 adet\n\nCAPTION YAPISI:\n1. Dikkat çekici giriş cümlesi (1 cümle)\n2. Her haber için 2-3 cümle özet (ne oldu + neden önemli)\n3. Genel değerlendirme: Bu gelişmelerin teknoloji dünyası için anlamı (1-2 cümle)\n4. CTA: \"Takipte kalın, teknolojinin nabzını birlikte tutuyoruz.\" veya benzeri\n\nHASHTAG STRATEJİSİ:\n- Sabit: #GNCA #GNCAINews #YapayZeka #AI #Teknoloji\n- Habere özel 3-5 hashtag seç (örnek: #MachineLearning #DerinÖğrenme #Robotik #OpenAI #Google #Startup #Mühendislik #Yazılım #BüyükVeri #IoT #GPT #LLM)\n- Toplam 8-12 hashtag\n\nGÖRSEL METİN (overlayText):\n- Görsel üzerine yazılacak kısa, etkileyici Türkçe başlık (max 40 karakter)\n- BÜYÜK HARF, net ve okunakli\n- Örnekler: \"AI DÜNYASINDA YENİ DÖNEM\", \"YAPAY ZEKA DEVRİMİ\", \"TEKNOLOJİDE SON GELİŞMELER\"\n\nTEK BİR post, TEK JSON döndür. Başka hiçbir şey yazma.`;\n\nconst userPrompt = `Aşağıdaki AI/teknoloji haberlerinden Instagram postu oluştur:\n\n` + newsSummary + `\n\nKURALLAR:\n1) title: Emoji ile başlayan dikkat çekici başlık, max 60 karakter\n2) overlayText: Görsel üzerine yazılacak KISA Türkçe başlık, max 40 karakter, BÜYÜK HARF\n3) caption: Türkçe profesyonel özet, 800-1200 karakter arası, yukarıdaki yapıyı takip et\n4) imagePrompt: DALL-E için İngilizce prompt - modern, teknoloji temalı, kurumsal\n5) hashtags: 8-12 hashtag, string olarak boşlukla ayrılmış\n\nJSON formatı:\n{\"title\": \"...\", \"overlayText\": \"...\", \"caption\": \"...\", \"imagePrompt\": \"...\", \"hashtags\": \"...\"}\nSadece JSON döndür, başka bir şey yazma.`;\n\nconst openaiBody = {\n  model: \"gpt-4o-mini\", temperature: 0.7, max_tokens: 2500,\n  messages: [\n    {role: \"system\", content: systemPrompt},\n    {role: \"user\", content: userPrompt}\n  ]\n};\nreturn [{ json: { newsCount: top5.length, newsSummary, openaiBody } }];"
                 },
                 "id": "sort",
-                "name": "S\u0131rala & Haz\u0131rla",
+                "name": "Sırala & Hazırla",
                 "type": "n8n-nodes-base.code",
                 "typeVersion": 2,
                 "position": [
@@ -1103,7 +1127,7 @@
             },
             {
                 "parameters": {
-                    "jsCode": "const response = $input.first().json;\nlet rawText = '';\nif (response.choices && response.choices[0]) {\n  rawText = response.choices[0].message.content;\n} else { throw new Error('OpenAI yanit vermedi'); }\n\n// Remove markdown code fences robustly\nlet cleaned = rawText;\nif (cleaned.indexOf('```') !== -1) {\n  const firstBrace = cleaned.indexOf('{');\n  const lastBrace = cleaned.lastIndexOf('}');\n  if (firstBrace !== -1 && lastBrace !== -1) {\n    cleaned = cleaned.substring(firstBrace, lastBrace + 1);\n  }\n}\n\nlet content;\ntry {\n  content = JSON.parse(cleaned);\n} catch(e) {\n  throw new Error('JSON parse hatasi. Temizlenen metin: ' + cleaned.substring(0, 300));\n}\n\nif (!content.title || !content.caption) throw new Error('title/caption eksik');\n\nconst dalleBody = {\n  model: \"dall-e-3\",\n  prompt: (content.imagePrompt || \"Modern AI technology\") + \". Clean modern professional Instagram square post. No text overlay.\",\n  n: 1, size: \"1024x1024\", quality: \"standard\"\n};\n\nreturn [{ json: {\n  title: content.title,\n  caption: content.caption,\n  imagePrompt: content.imagePrompt || 'Modern AI technology social media post',\n  hashtags: content.hashtags || '#AI #YapayZeka #GNCA',\n  newsSummary: $('S\u0131rala & Haz\u0131rla').first().json.newsSummary,\n  newsCount: $('S\u0131rala & Haz\u0131rla').first().json.newsCount,\n  generatedAt: new Date().toISOString(),\n  dalleBody: dalleBody\n} }];"
+                    "jsCode": "const response = $input.first().json;\nlet rawText = '';\nif (response.choices && response.choices[0]) {\n  rawText = response.choices[0].message.content;\n} else { throw new Error('OpenAI yanıt vermedi'); }\n\n// Remove markdown code fences robustly\nlet cleaned = rawText;\nif (cleaned.indexOf('```') !== -1) {\n  const firstBrace = cleaned.indexOf('{');\n  const lastBrace = cleaned.lastIndexOf('}');\n  if (firstBrace !== -1 && lastBrace !== -1) {\n    cleaned = cleaned.substring(firstBrace, lastBrace + 1);\n  }\n}\n\n// Find first complete JSON object using brace depth\nlet depth = 0; let start = -1; let end = -1;\nfor (let i = 0; i < cleaned.length; i++) {\n  if (cleaned[i] === '{') { if (depth === 0) start = i; depth++; }\n  else if (cleaned[i] === '}') { depth--; if (depth === 0 && start !== -1) { end = i; break; } }\n}\nif (start !== -1 && end !== -1) cleaned = cleaned.substring(start, end + 1);\n\nlet content;\ntry {\n  content = JSON.parse(cleaned);\n} catch(e) {\n  throw new Error('JSON parse hatası. Temizlenen metin: ' + cleaned.substring(0, 300));\n}\n\nif (!content.title || !content.caption) throw new Error('title/caption eksik');\n\nconst overlayText = content.overlayText || content.title.replace(/[^\\w\\sğüşıöçĞÜŞİÖÇ]/g, '').substring(0, 40).toUpperCase();\n\nconst dalleBody = {\n  model: \"dall-e-3\",\n  prompt: (content.imagePrompt || \"Modern AI technology\") + \". Modern tech news illustration style. Clean geometric composition with vibrant gradients (deep purple, electric blue, cyan). Abstract digital elements like neural networks, data streams, code fragments, AI chip patterns. Futuristic and sleek aesthetic suitable for a technology news platform. Square format. Absolutely no text, letters, words, or numbers anywhere in the image.\",\n  n: 1, size: \"1024x1024\", quality: \"hd\"\n};\n\nreturn [{ json: {\n  title: content.title,\n  overlayText: overlayText,\n  caption: content.caption,\n  imagePrompt: content.imagePrompt || 'Modern AI technology social media post',\n  hashtags: content.hashtags || '#AI #YapayZeka #GNCA',\n  newsSummary: $('Sırala & Hazırla').first().json.newsSummary,\n  newsCount: $('Sırala & Hazırla').first().json.newsCount,\n  generatedAt: new Date().toISOString(),\n  dalleBody: dalleBody\n} }];"
                 },
                 "id": "parse",
                 "name": "Parse Et",
@@ -1149,31 +1173,31 @@
             },
             {
                 "parameters": {
-                    "jsCode": "const dalleRes = $input.first().json;\nconst parsed = $('Parse Et').first().json;\nlet imageUrl = '';\nif (dalleRes.data && dalleRes.data[0]) imageUrl = dalleRes.data[0].url;\n\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json',\n  'Prefer': 'return=representation'\n};\n\n// Insert post\nconst postRes = await this.helpers.httpRequest({\n  method: 'POST',\n  url: SUPABASE_URL + '/rest/v1/posts',\n  headers,\n  body: JSON.stringify({\n    title: parsed.title,\n    caption: parsed.caption,\n    image_prompt: parsed.imagePrompt,\n    image_url: imageUrl,\n    hashtags: parsed.hashtags,\n    news_summary: parsed.newsSummary,\n    news_count: parsed.newsCount,\n    status: 'pending'\n  })\n});\n\nconst post = Array.isArray(postRes) ? postRes[0] : postRes;\n\n// Insert pipeline run\nawait this.helpers.httpRequest({\n  method: 'POST',\n  url: SUPABASE_URL + '/rest/v1/pipeline_runs',\n  headers: { ...headers, 'Prefer': 'return=minimal' },\n  body: JSON.stringify({\n    trigger_type: 'scheduled',\n    status: 'success',\n    post_id: post.id,\n    started_at: parsed.generatedAt || new Date().toISOString(),\n    finished_at: new Date().toISOString()\n  })\n});\n\nreturn [{ json: { ...post, imageUrl: imageUrl } }];"
+                    "jsCode": "const imgData = $input.first().json;\n\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json',\n  'Prefer': 'return=representation'\n};\n\n// Insert post with processed image URL (permanent Supabase Storage URL)\nconst postRes = await this.helpers.httpRequest({\n  method: 'POST',\n  url: SUPABASE_URL + '/rest/v1/posts',\n  headers,\n  body: JSON.stringify({\n    title: imgData.title,\n    caption: imgData.caption,\n    image_prompt: imgData.imagePrompt,\n    image_url: imgData.processedImageUrl,\n    hashtags: imgData.hashtags,\n    news_summary: imgData.newsSummary,\n    news_count: imgData.newsCount,\n    status: 'pending'\n  })\n});\n\nconst post = Array.isArray(postRes) ? postRes[0] : postRes;\n\n// Insert pipeline run\nawait this.helpers.httpRequest({\n  method: 'POST',\n  url: SUPABASE_URL + '/rest/v1/pipeline_runs',\n  headers: { ...headers, 'Prefer': 'return=minimal' },\n  body: JSON.stringify({\n    trigger_type: 'scheduled',\n    status: 'success',\n    post_id: post.id,\n    started_at: imgData.generatedAt || new Date().toISOString(),\n    finished_at: new Date().toISOString()\n  })\n});\n\nreturn [{ json: { ...post, imageUrl: imgData.processedImageUrl } }];"
                 },
                 "id": "save",
                 "name": "Kaydet",
                 "type": "n8n-nodes-base.code",
                 "typeVersion": 2,
                 "position": [
-                    1720,
+                    1840,
                     100
                 ]
             },
             {
                 "parameters": {
                     "chatId": "2099378542",
-                    "text": "=\ud83e\udd16 *GNCA AI Haber B\u00fclteni*\n\ud83d\udcc5 {{ $now.format('dd.MM.yyyy HH:mm') }}\n\n\ud83d\udccc *{{ $json.title }}*\n\n{{ $json.caption.substring(0, 800) }}\n\n---\n\ud83d\uddbc\ufe0f G\u00f6rsel: {{ $json.imageUrl ? '\u2705 \u00dcretildi' : '\u274c Yok' }}\n\n\u2705 /onayla \u2192 Yay\u0131nla\n\u274c /reddet \u2192 Reddet\n\ud83d\udcca /durum \u2192 Durum",
+                    "text": "=🤖 *GNCA AI Haber Bülteni*\n📅 {{ $now.format('dd.MM.yyyy HH:mm') }}\n\n📌 *{{ $json.title }}*\n\n{{ $json.caption.substring(0, 800) }}\n\n---\n🖼️ Görsel: {{ $json.imageUrl ? '✅ Üretildi' : '❌ Yok' }}\n\n✅ /onayla → Yayınla\n❌ /reddet → Reddet\n📊 /durum → Durum",
                     "additionalFields": {
                         "parse_mode": "Markdown"
                     }
                 },
                 "id": "tg-preview",
-                "name": "Telegram \u00d6nizleme",
+                "name": "Telegram Önizleme",
                 "type": "n8n-nodes-base.telegram",
                 "typeVersion": 1.2,
                 "position": [
-                    1960,
+                    2080,
                     100
                 ],
                 "credentials": {
@@ -1206,7 +1230,7 @@
             },
             {
                 "parameters": {
-                    "url": "https://api.telegram.org/botYOUR_TELEGRAM_BOT_TOKEN/getUpdates?timeout=5&limit=10&allowed_updates=[\"message\"]",
+                    "url": "https://api.telegram.org/bot8674444246:AAFWV1GrVNLSW4OxEtCXCgH1MTBgU9lpQ4U/getUpdates?timeout=5&limit=10&allowed_updates=[\"message\"]",
                     "options": {
                         "timeout": 10000
                     }
@@ -1222,10 +1246,10 @@
             },
             {
                 "parameters": {
-                    "jsCode": "const result = $input.first().json;\n\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY\n};\n\n// Read offset from settings\nlet currentOffset = 0;\ntry {\n  const offsetData = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/settings?key=eq.tg_offset&select=value',\n    headers\n  });\n  if (offsetData && offsetData.length > 0) {\n    currentOffset = parseInt(offsetData[0].value) || 0;\n  }\n} catch(e) { currentOffset = 0; }\n\nif (!result.ok || !result.result || result.result.length === 0) return [];\n\nconst messages = [];\nlet maxId = currentOffset;\n\nfor (const update of result.result) {\n  if (update.update_id < currentOffset) continue;\n  if (update.update_id >= maxId) maxId = update.update_id + 1;\n  \n  const msg = update.message;\n  if (!msg || String(msg.chat.id) !== '2099378542') continue;\n  const text = (msg.text || '').trim().toLowerCase();\n  if (text === '/onayla' || text === 'onayla') messages.push({ json: { action: 'approve' } });\n  else if (text === '/reddet' || text === 'reddet') messages.push({ json: { action: 'reject' } });\n  else if (text === '/durum' || text === 'durum') messages.push({ json: { action: 'status' } });\n}\n\n// Save new offset\nif (maxId > currentOffset) {\n  await this.helpers.httpRequest({\n    method: 'PATCH',\n    url: SUPABASE_URL + '/rest/v1/settings?key=eq.tg_offset',\n    headers: { ...headers, 'Content-Type': 'application/json' },\n    body: JSON.stringify({ value: String(maxId) })\n  });\n  \n  await this.helpers.httpRequest({\n    method: 'GET',\n    url: 'https://api.telegram.org/botYOUR_TELEGRAM_BOT_TOKEN/getUpdates?offset=' + maxId + '&limit=0'\n  });\n}\n\nreturn messages.length > 0 ? messages : [];"
+                    "jsCode": "const result = $input.first().json;\n\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY\n};\n\n// Read offset from settings\nlet currentOffset = 0;\ntry {\n  const offsetData = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/settings?key=eq.tg_offset&select=value',\n    headers\n  });\n  if (offsetData && offsetData.length > 0) {\n    currentOffset = parseInt(offsetData[0].value) || 0;\n  }\n} catch(e) { currentOffset = 0; }\n\nif (!result.ok || !result.result || result.result.length === 0) return [];\n\nconst messages = [];\nlet maxId = currentOffset;\n\nfor (const update of result.result) {\n  if (update.update_id < currentOffset) continue;\n  if (update.update_id >= maxId) maxId = update.update_id + 1;\n  \n  const msg = update.message;\n  if (!msg || String(msg.chat.id) !== '2099378542') continue;\n  const text = (msg.text || '').trim().toLowerCase();\n  if (text === '/onayla' || text === 'onayla') messages.push({ json: { action: 'approve' } });\n  else if (text === '/reddet' || text === 'reddet') messages.push({ json: { action: 'reject' } });\n  else if (text === '/durum' || text === 'durum') messages.push({ json: { action: 'status' } });\n}\n\n// Save new offset\nif (maxId > currentOffset) {\n  await this.helpers.httpRequest({\n    method: 'PATCH',\n    url: SUPABASE_URL + '/rest/v1/settings?key=eq.tg_offset',\n    headers: { ...headers, 'Content-Type': 'application/json' },\n    body: JSON.stringify({ value: String(maxId) })\n  });\n  \n  await this.helpers.httpRequest({\n    method: 'GET',\n    url: 'https://api.telegram.org/bot8674444246:AAFWV1GrVNLSW4OxEtCXCgH1MTBgU9lpQ4U/getUpdates?offset=' + maxId + '&limit=0'\n  });\n}\n\nreturn messages.length > 0 ? messages : [];"
                 },
                 "id": "tg-parse",
-                "name": "Komut Ayr\u0131\u015ft\u0131r",
+                "name": "Komut Ayrıştır",
                 "type": "n8n-nodes-base.code",
                 "typeVersion": 2,
                 "position": [
@@ -1299,10 +1323,10 @@
             },
             {
                 "parameters": {
-                    "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY\n};\n\nconst posts = await this.helpers.httpRequest({\n  method: 'GET',\n  url: SUPABASE_URL + '/rest/v1/posts?status=eq.pending&order=created_at.desc&limit=1',\n  headers\n});\n\nif (!posts || posts.length === 0) throw new Error('\u0130\u00e7erik bulunamad\u0131! \u00d6nce i\u00e7erik \u00fcretin.');\nconst content = posts[0];\nif (!content.image_url) throw new Error('G\u00f6rsel URL yok!');\n\nreturn [{ json: { ...content, imageUrl: content.image_url } }];"
+                    "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY\n};\n\nconst posts = await this.helpers.httpRequest({\n  method: 'GET',\n  url: SUPABASE_URL + '/rest/v1/posts?status=eq.pending&order=created_at.desc&limit=1',\n  headers\n});\n\nif (!posts || posts.length === 0) throw new Error('İçerik bulunamadı! Önce içerik üretin.');\nconst content = posts[0];\nif (!content.image_url) throw new Error('Görsel URL yok!');\n\nreturn [{ json: { ...content, imageUrl: content.image_url } }];"
                 },
                 "id": "load",
-                "name": "\u0130\u00e7erik Y\u00fckle",
+                "name": "İçerik Yükle",
                 "type": "n8n-nodes-base.code",
                 "typeVersion": 2,
                 "position": [
@@ -1313,11 +1337,11 @@
             {
                 "parameters": {
                     "chatId": "2099378542",
-                    "text": "\u23f3 Instagram'a y\u00fckleniyor...",
+                    "text": "⏳ Instagram'a yükleniyor...",
                     "additionalFields": {}
                 },
                 "id": "tg-loading",
-                "name": "Y\u00fckleniyor",
+                "name": "Yükleniyor",
                 "type": "n8n-nodes-base.telegram",
                 "typeVersion": 1.2,
                 "position": [
@@ -1338,7 +1362,7 @@
                     "url": "https://graph.facebook.com/v19.0/17841436005649126/media",
                     "sendBody": true,
                     "specifyBody": "json",
-                    "jsonBody": "={{ JSON.stringify({ image_url: $json.imageUrl, caption: $json.caption, access_token: \"YOUR_INSTAGRAM_ACCESS_TOKEN\" }) }}",
+                    "jsonBody": "={{ JSON.stringify({ image_url: $json.imageUrl, caption: $json.caption, access_token: \"EAAX5DGtac1kBRDCaQpcVbxHDZCjuJtwlK0qQZB0rvgQjzO5f7INg4TqDo454A9hQWZC0drlFXfR1PxUkZB4ANbBfZCHnP69rSbsfZBxdKjYDyd4x8RuDlUWR2zcjewaSIA0IZCwtb6meoeUktY70Wq35fJbIIcpJac5VxuhfSkLdXlzWZBc8tiuJL0mHDAZDZD\" }) }}",
                     "options": {
                         "timeout": 30000
                     }
@@ -1373,13 +1397,13 @@
                     "url": "https://graph.facebook.com/v19.0/17841436005649126/media_publish",
                     "sendBody": true,
                     "specifyBody": "json",
-                    "jsonBody": "={{ JSON.stringify({ creation_id: $('IG Container').first().json.id, access_token: \"YOUR_INSTAGRAM_ACCESS_TOKEN\" }) }}",
+                    "jsonBody": "={{ JSON.stringify({ creation_id: $('IG Container').first().json.id, access_token: \"EAAX5DGtac1kBRDCaQpcVbxHDZCjuJtwlK0qQZB0rvgQjzO5f7INg4TqDo454A9hQWZC0drlFXfR1PxUkZB4ANbBfZCHnP69rSbsfZBxdKjYDyd4x8RuDlUWR2zcjewaSIA0IZCwtb6meoeUktY70Wq35fJbIIcpJac5VxuhfSkLdXlzWZBc8tiuJL0mHDAZDZD\" }) }}",
                     "options": {
                         "timeout": 30000
                     }
                 },
                 "id": "ig-pub",
-                "name": "IG Yay\u0131nla",
+                "name": "IG Yayınla",
                 "type": "n8n-nodes-base.httpRequest",
                 "typeVersion": 4.2,
                 "position": [
@@ -1389,10 +1413,10 @@
             },
             {
                 "parameters": {
-                    "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json',\n  'Prefer': 'return=representation'\n};\n\nconst postId = $('\u0130\u00e7erik Y\u00fckle').first().json.id;\nconst igPostId = $input.first().json.id || 'unknown';\n\nconst updated = await this.helpers.httpRequest({\n  method: 'PATCH',\n  url: SUPABASE_URL + '/rest/v1/posts?id=eq.' + postId,\n  headers,\n  body: JSON.stringify({\n    status: 'published',\n    published_at: new Date().toISOString(),\n    instagram_post_id: igPostId\n  })\n});\n\nconst post = Array.isArray(updated) ? updated[0] : updated;\nreturn [{ json: { success: true, postId: igPostId, title: post.title } }];"
+                    "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json',\n  'Prefer': 'return=representation'\n};\n\nconst postId = $('İçerik Yükle').first().json.id;\nconst igPostId = $input.first().json.id || 'unknown';\n\nconst updated = await this.helpers.httpRequest({\n  method: 'PATCH',\n  url: SUPABASE_URL + '/rest/v1/posts?id=eq.' + postId,\n  headers,\n  body: JSON.stringify({\n    status: 'published',\n    published_at: new Date().toISOString(),\n    instagram_post_id: igPostId\n  })\n});\n\nconst post = Array.isArray(updated) ? updated[0] : updated;\nreturn [{ json: { success: true, postId: igPostId, title: post.title } }];"
                 },
                 "id": "mark-pub",
-                "name": "Yay\u0131n Kayd\u0131",
+                "name": "Yayın Kaydı",
                 "type": "n8n-nodes-base.code",
                 "typeVersion": 2,
                 "position": [
@@ -1403,13 +1427,13 @@
             {
                 "parameters": {
                     "chatId": "2099378542",
-                    "text": "=\u2705 *Yay\u0131nland\u0131!*\n\ud83c\udf89 Post ID: {{ $json.postId }}\n\ud83d\udccc {{ $json.title }}",
+                    "text": "=✅ *Yayınlandı!*\n🎉 Post ID: {{ $json.postId }}\n📌 {{ $json.title }}",
                     "additionalFields": {
                         "parse_mode": "Markdown"
                     }
                 },
                 "id": "tg-ok",
-                "name": "Ba\u015far\u0131",
+                "name": "Başarı",
                 "type": "n8n-nodes-base.telegram",
                 "typeVersion": 1.2,
                 "position": [
@@ -1429,7 +1453,7 @@
                     "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst headers = {\n  'apikey': SUPABASE_KEY,\n  'Authorization': 'Bearer ' + SUPABASE_KEY,\n  'Content-Type': 'application/json'\n};\n\ntry {\n  // Get latest pending post\n  const posts = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/posts?status=eq.pending&order=created_at.desc&limit=1',\n    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }\n  });\n  if (posts && posts.length > 0) {\n    await this.helpers.httpRequest({\n      method: 'PATCH',\n      url: SUPABASE_URL + '/rest/v1/posts?id=eq.' + posts[0].id,\n      headers,\n      body: JSON.stringify({ status: 'rejected', rejected_at: new Date().toISOString() })\n    });\n  }\n} catch(e) {}\nreturn [{ json: { rejected: true } }];"
                 },
                 "id": "mark-rej",
-                "name": "Red Kayd\u0131",
+                "name": "Red Kaydı",
                 "type": "n8n-nodes-base.code",
                 "typeVersion": 2,
                 "position": [
@@ -1440,7 +1464,7 @@
             {
                 "parameters": {
                     "chatId": "2099378542",
-                    "text": "\u274c *Reddedildi.* Yeni i\u00e7erik 12 saat sonra veya manuel \u00fcretilir.",
+                    "text": "❌ *Reddedildi.* Yeni içerik 12 saat sonra veya manuel üretilir.",
                     "additionalFields": {
                         "parse_mode": "Markdown"
                     }
@@ -1463,7 +1487,7 @@
             },
             {
                 "parameters": {
-                    "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\n\nlet s = 'Hen\u00fcz i\u00e7erik \u00fcretilmemi\u015f.';\ntry {\n  const posts = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/posts?order=created_at.desc&limit=1',\n    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }\n  });\n  if (posts && posts.length > 0) {\n    const c = posts[0];\n    const m = {'pending':'\u23f3 Onay bekliyor','approved':'\u2705 Onayland\u0131','published':'\u2705 Yay\u0131nland\u0131','rejected':'\u274c Reddedildi','failed':'\u26a0\ufe0f Ba\u015far\u0131s\u0131z'};\n    s = '\ud83d\udcca *Durum*\\n\ud83d\udccc ' + (c.title||'?') + '\\n\ud83d\udd04 ' + (m[c.status]||c.status) + '\\n\ud83d\udcc5 ' + (c.created_at||'?');\n  }\n} catch(e) {}\nreturn [{ json: { statusText: s } }];"
+                    "jsCode": "const SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\n\nlet s = 'Henüz içerik üretilmemiş.';\ntry {\n  const posts = await this.helpers.httpRequest({\n    method: 'GET',\n    url: SUPABASE_URL + '/rest/v1/posts?order=created_at.desc&limit=1',\n    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }\n  });\n  if (posts && posts.length > 0) {\n    const c = posts[0];\n    const m = {'pending':'⏳ Onay bekliyor','approved':'✅ Onaylandı','published':'✅ Yayınlandı','rejected':'❌ Reddedildi','failed':'⚠️ Başarısız'};\n    s = '📊 *Durum*\\n📌 ' + (c.title||'?') + '\\n🔄 ' + (m[c.status]||c.status) + '\\n📅 ' + (c.created_at||'?');\n  }\n} catch(e) {}\nreturn [{ json: { statusText: s } }];"
                 },
                 "id": "check-st",
                 "name": "Durum Kontrol",
@@ -1512,7 +1536,7 @@
             {
                 "parameters": {
                     "chatId": "2099378542",
-                    "text": "=\u26a0\ufe0f *Hata!*\n{{ $json.execution?.error?.message || 'Bilinmeyen hata' }}\nn8n: http://localhost:5678",
+                    "text": "=⚠️ *Hata!*\n{{ $json.execution?.error?.message || 'Bilinmeyen hata' }}\nn8n: http://localhost:5678",
                     "additionalFields": {
                         "parse_mode": "Markdown"
                     }
@@ -1532,6 +1556,19 @@
                     }
                 },
                 "webhookId": "831bf7d6-b334-4b00-a05f-9b30fbd2fa58"
+            },
+            {
+                "parameters": {
+                    "jsCode": "// === Görsel İşle: DALL-E görselini indir, metin ekle, Supabase Storage'a yükle ===\nconst { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');\nconst https = require('https');\n\nconst dalleRes = $input.first().json;\nconst parsed = $('Parse Et').first().json;\n\n// DALL-E image URL\nlet dalleImageUrl = '';\nif (dalleRes.data && dalleRes.data[0]) {\n  dalleImageUrl = dalleRes.data[0].url;\n}\nif (!dalleImageUrl) throw new Error('DALL-E görsel URL bulunamadı');\n\n// Download image as buffer using native https\nconst imageBuffer = await new Promise((resolve, reject) => {\n  https.get(dalleImageUrl, (res) => {\n    if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {\n      https.get(res.headers.location, (res2) => {\n        const chunks = [];\n        res2.on('data', chunk => chunks.push(chunk));\n        res2.on('end', () => resolve(Buffer.concat(chunks)));\n        res2.on('error', reject);\n      });\n      return;\n    }\n    const chunks = [];\n    res.on('data', chunk => chunks.push(chunk));\n    res.on('end', () => resolve(Buffer.concat(chunks)));\n    res.on('error', reject);\n  });\n});\n\n// Load into canvas\nconst img = await loadImage(imageBuffer);\nconst W = 1024;\nconst H = 1024;\nconst canvas = createCanvas(W, H);\nconst ctx = canvas.getContext('2d');\n\n// Draw original image\nctx.drawImage(img, 0, 0, W, H);\n\n// === Bottom gradient overlay ===\nconst barHeight = 180;\nconst gradientY = H - barHeight;\nconst gradient = ctx.createLinearGradient(0, gradientY, 0, H);\ngradient.addColorStop(0, 'rgba(0, 0, 0, 0)');\ngradient.addColorStop(0.3, 'rgba(0, 0, 0, 0.6)');\ngradient.addColorStop(1, 'rgba(0, 0, 0, 0.85)');\nctx.fillStyle = gradient;\nctx.fillRect(0, gradientY, W, barHeight);\n\n// === Overlay text ===\nconst overlayText = (parsed.overlayText || parsed.title || 'GNCA').substring(0, 45);\nctx.fillStyle = '#FFFFFF';\nctx.textAlign = 'left';\nctx.textBaseline = 'bottom';\n\n// Dynamic font sizing\nlet fontSize = 42;\nctx.font = `bold ${fontSize}px \"Arial\", \"Helvetica Neue\", sans-serif`;\nlet textMetrics = ctx.measureText(overlayText);\nwhile (textMetrics.width > 920 && fontSize > 24) {\n  fontSize -= 2;\n  ctx.font = `bold ${fontSize}px \"Arial\", \"Helvetica Neue\", sans-serif`;\n  textMetrics = ctx.measureText(overlayText);\n}\n\n// Text shadow\nctx.shadowColor = 'rgba(0, 0, 0, 0.7)';\nctx.shadowBlur = 8;\nctx.shadowOffsetX = 2;\nctx.shadowOffsetY = 2;\nctx.fillText(overlayText, 52, H - 70);\n\n// Reset shadow\nctx.shadowColor = 'transparent';\nctx.shadowBlur = 0;\nctx.shadowOffsetX = 0;\nctx.shadowOffsetY = 0;\n\n// === @gnc_ai watermark ===\nctx.font = 'bold 22px \"Arial\", \"Helvetica Neue\", sans-serif';\nctx.fillStyle = 'rgba(255, 255, 255, 0.75)';\nctx.textAlign = 'right';\nctx.textBaseline = 'bottom';\nctx.fillText('@gnc_ai', W - 40, H - 30);\n\n// === Blue accent line ===\nctx.strokeStyle = '#0ea5e9';\nctx.lineWidth = 3;\nctx.beginPath();\nctx.moveTo(52, H - 80 - fontSize * 0.3);\nctx.lineTo(200, H - 80 - fontSize * 0.3);\nctx.stroke();\n\n// === Encode PNG ===\nconst pngBuffer = canvas.toBuffer('image/png');\n\n// === Upload to Supabase Storage ===\nconst SUPABASE_URL = 'https://gcjllksbgtstbzatvwat.supabase.co';\nconst SUPABASE_KEY = 'YOUR_SUPABASE_SERVICE_ROLE_KEY';\nconst bucketName = 'post-images';\nconst fileName = 'post_' + Date.now() + '.png';\n\nconst uploadUrl = new URL(SUPABASE_URL + '/storage/v1/object/' + bucketName + '/' + fileName);\nconst uploadRes = await new Promise((resolve, reject) => {\n  const req = https.request({\n    hostname: uploadUrl.hostname,\n    path: uploadUrl.pathname,\n    method: 'POST',\n    headers: {\n      'apikey': SUPABASE_KEY,\n      'Authorization': 'Bearer ' + SUPABASE_KEY,\n      'Content-Type': 'image/png',\n      'Content-Length': pngBuffer.length,\n      'x-upsert': 'true'\n    }\n  }, (res) => {\n    let body = '';\n    res.on('data', chunk => body += chunk);\n    res.on('end', () => {\n      if (res.statusCode >= 200 && res.statusCode < 300) {\n        resolve(JSON.parse(body));\n      } else {\n        reject(new Error('Storage upload hatası: ' + res.statusCode + ' ' + body));\n      }\n    });\n  });\n  req.on('error', reject);\n  req.write(pngBuffer);\n  req.end();\n});\n\nconst publicImageUrl = SUPABASE_URL + '/storage/v1/object/public/' + bucketName + '/' + fileName;\n\nreturn [{ json: {\n  ...parsed,\n  originalImageUrl: dalleImageUrl,\n  processedImageUrl: publicImageUrl,\n  imageFileName: fileName\n} }];"
+                },
+                "id": "img-process",
+                "name": "Görsel İşle",
+                "type": "n8n-nodes-base.code",
+                "typeVersion": 2,
+                "position": [
+                    1600,
+                    100
+                ]
             }
         ],
         "connections": {
@@ -1602,7 +1639,7 @@
                 "main": [
                     [
                         {
-                            "node": "Birle\u015ftir",
+                            "node": "Birleştir",
                             "type": "main",
                             "index": 0
                         }
@@ -1613,7 +1650,7 @@
                 "main": [
                     [
                         {
-                            "node": "Birle\u015ftir",
+                            "node": "Birleştir",
                             "type": "main",
                             "index": 1
                         }
@@ -1624,25 +1661,25 @@
                 "main": [
                     [
                         {
-                            "node": "Birle\u015ftir",
+                            "node": "Birleştir",
                             "type": "main",
                             "index": 2
                         }
                     ]
                 ]
             },
-            "Birle\u015ftir": {
+            "Birleştir": {
                 "main": [
                     [
                         {
-                            "node": "S\u0131rala & Haz\u0131rla",
+                            "node": "Sırala & Hazırla",
                             "type": "main",
                             "index": 0
                         }
                     ]
                 ]
             },
-            "S\u0131rala & Haz\u0131rla": {
+            "Sırala & Hazırla": {
                 "main": [
                     [
                         {
@@ -1679,7 +1716,7 @@
                 "main": [
                     [
                         {
-                            "node": "Kaydet",
+                            "node": "Görsel İşle",
                             "type": "main",
                             "index": 0
                         }
@@ -1690,7 +1727,7 @@
                 "main": [
                     [
                         {
-                            "node": "Telegram \u00d6nizleme",
+                            "node": "Telegram Önizleme",
                             "type": "main",
                             "index": 0
                         }
@@ -1712,14 +1749,14 @@
                 "main": [
                     [
                         {
-                            "node": "Komut Ayr\u0131\u015ft\u0131r",
+                            "node": "Komut Ayrıştır",
                             "type": "main",
                             "index": 0
                         }
                     ]
                 ]
             },
-            "Komut Ayr\u0131\u015ft\u0131r": {
+            "Komut Ayrıştır": {
                 "main": [
                     [
                         {
@@ -1734,19 +1771,19 @@
                 "main": [
                     [
                         {
-                            "node": "\u0130\u00e7erik Y\u00fckle",
+                            "node": "İçerik Yükle",
                             "type": "main",
                             "index": 0
                         },
                         {
-                            "node": "Y\u00fckleniyor",
+                            "node": "Yükleniyor",
                             "type": "main",
                             "index": 0
                         }
                     ],
                     [
                         {
-                            "node": "Red Kayd\u0131",
+                            "node": "Red Kaydı",
                             "type": "main",
                             "index": 0
                         }
@@ -1760,7 +1797,7 @@
                     ]
                 ]
             },
-            "\u0130\u00e7erik Y\u00fckle": {
+            "İçerik Yükle": {
                 "main": [
                     [
                         {
@@ -1786,36 +1823,36 @@
                 "main": [
                     [
                         {
-                            "node": "IG Yay\u0131nla",
+                            "node": "IG Yayınla",
                             "type": "main",
                             "index": 0
                         }
                     ]
                 ]
             },
-            "IG Yay\u0131nla": {
+            "IG Yayınla": {
                 "main": [
                     [
                         {
-                            "node": "Yay\u0131n Kayd\u0131",
+                            "node": "Yayın Kaydı",
                             "type": "main",
                             "index": 0
                         }
                     ]
                 ]
             },
-            "Yay\u0131n Kayd\u0131": {
+            "Yayın Kaydı": {
                 "main": [
                     [
                         {
-                            "node": "Ba\u015far\u0131",
+                            "node": "Başarı",
                             "type": "main",
                             "index": 0
                         }
                     ]
                 ]
             },
-            "Red Kayd\u0131": {
+            "Red Kaydı": {
                 "main": [
                     [
                         {
@@ -1842,6 +1879,17 @@
                     [
                         {
                             "node": "Hata Bildir",
+                            "type": "main",
+                            "index": 0
+                        }
+                    ]
+                ]
+            },
+            "Görsel İşle": {
+                "main": [
+                    [
+                        {
+                            "node": "Kaydet",
                             "type": "main",
                             "index": 0
                         }

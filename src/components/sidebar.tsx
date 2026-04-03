@@ -8,6 +8,7 @@ import {
   FileText,
   Rss,
   Activity,
+  AlertTriangle,
   Settings,
   LogOut,
 } from "lucide-react";
@@ -18,6 +19,7 @@ const navItems = [
   { href: "/posts", label: "Icerikler", icon: FileText },
   { href: "/rss", label: "RSS Kaynaklar", icon: Rss },
   { href: "/pipeline", label: "Pipeline", icon: Activity },
+  { href: "/errors", label: "Hatalar", icon: AlertTriangle },
   { href: "/settings", label: "Ayarlar", icon: Settings },
 ];
 
